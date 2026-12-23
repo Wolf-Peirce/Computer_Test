@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class 11 Chemistry – Salt Analysis Lab Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Animated test tube bubbles (effervescence) */
+    @keyframes riseBubble {
+      0% {
+        transform: translateY(0) scale(0.8);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(-130px) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    /* Animated gas / fumes rising from test tube mouth */
+    @keyframes riseFume {
+      0% {
+        transform: translateY(0) scale(0.9);
+        opacity: 0.75;
+      }
+      50% {
+        transform: translateY(-32px) translateX(8px) scale(1.25);
+        opacity: 0.5;
+      }
+      100% {
+        transform: translateY(-72px) translateX(-6px) scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.75);
+      animation: riseBubble 1.4s infinite ease-in;
+      pointer-events: none;
+    }
+
+    .fume {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(8px);
+      animation: riseFume 2.6s infinite ease-out;
+      pointer-events: none;
+    }
+
+    .glass-tube {
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.45) 0%,
+        rgba(255, 255, 255, 0.1) 25%,
+        rgba(255, 255, 255, 0.05) 75%,
+        rgba(255, 255, 255, 0.35) 100%
+      );
+      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.25), 0 16px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+
+    /* Subtle scrollbar for observation table */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <!-- Inline SVG Flask Icon -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v6.4L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L14 9.4V3" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 15h7" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">
+            Class 11 Salt Analysis Lab
+          </h1>
+          <p class="text-xs text-slate-400">Interactive Qualitative Analysis Simulator (XI Chemistry Practical)</p>
+        </div>
+      </div>
+
+      <!-- Score / Streak / Flowchart -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs sm:text-sm">
+          <div><span class="text-slate-400">Score:</span> <span id="scoreVal" class="font-bold text-emerald-400">0</span>/<span id="totalRoundsVal" class="font-semibold text-slate-200">0</span></div>
+          <div class="h-4 w-px bg-slate-700"></div>
+          <div><span class="text-slate-400">Streak:</span> <span id="streakVal" class="font-bold text-amber-400">0</span></div>
+        </div>
+        <button id="toggleFlowchartBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-cyan-300 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m0 10a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m0 10V7m0 10a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2" />
+          </svg>
+          <span class="hidden sm:inline">Lab Flowchart</span>
+          <span class="sm:hidden">Hints</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-5">
+
+    <!-- Mode Bar & Mystery Sample Header -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Mode:</span>
+        <button data-mode="mixed" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-cyan-500/15 border-cyan-500 text-cyan-300">
+          Mixed (Cation or Anion)
+        </button>
+        <button data-mode="anion" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+          Random Anion (5)
+        </button>
+        <button data-mode="cation" class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+          Random Cation (7)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span class="text-slate-400">Mystery Sample:</span>
+          <span id="mysteryLabel" class="font-bold text-white">Unknown Ion (?)</span>
+        </div>
+        <button id="resetTubeBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition">
+          Rinse Test Tube
+        </button>
+        <button id="newSampleBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-cyan-600/20 transition">
+          New Mystery Sample
+        </button>
+      </div>
+    </section>
+
+    <!-- Grid Layout: Left (Test Tube + Guess) & Right (Reagent Bench + Observation Table) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column: Animated Test Tube Visual & Guess Panel -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Test Tube Stage -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Reaction Test Tube
+            </h2>
+            <span id="activeTestBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+              Clean &amp; Ready
+            </span>
+          </div>
+
+          <!-- Lab Stage Backdrop -->
+          <div class="relative h-72 sm:h-80 rounded-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-800/80 border border-slate-800 flex flex-col items-center justify-end pb-7 overflow-hidden">
+            <!-- Subtle Grid Lines -->
+            <div class="absolute inset-0 opacity-10" style="background-image: linear-gradient(to right, #94a3b8 1px, transparent 1px), linear-gradient(to bottom, #94a3b8 1px, transparent 1px); background-size: 28px 28px;"></div>
+
+            <!-- Fumes / Gas Container (Above Tube Mouth) -->
+            <div id="fumeContainer" class="absolute bottom-56 w-28 h-24 flex items-center justify-center pointer-events-none"></div>
+
+            <!-- Smell Badge (Dynamic) -->
+            <div id="smellBadge" class="hidden absolute top-4 left-4 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-semibold animate-pop"></div>
+
+            <!-- Glass Rod (for NH4+ dil. HCl test) -->
+            <div id="glassRod" class="hidden absolute bottom-52 w-2 h-20 bg-gradient-to-r from-cyan-100/70 via-white/90 to-slate-300/60 rounded-full transform rotate-12 shadow-lg transition-all duration-300"></div>
+
+            <!-- Test Tube Assembly -->
+            <div class="relative w-24 h-52 flex flex-col items-center z-10">
+              <!-- Lip / Rim -->
+              <div class="w-28 h-3 rounded-full border-2 border-slate-300/60 bg-white/10 -mb-1 z-20"></div>
+              <!-- Tube Body -->
+              <div class="relative w-24 h-48 rounded-b-full border-2 border-t-0 border-slate-300/50 glass-tube overflow-hidden flex items-end">
+                <!-- Liquid Layer -->
+                <div id="liquidLayer" class="relative w-full h-24 transition-all duration-700 ease-out" style="background-color: rgba(203, 213, 225, 0.22);">
+                  <!-- Liquid Meniscus Highlight -->
+                  <div class="absolute top-0 inset-x-0 h-2 bg-white/30 rounded-full"></div>
+                  <!-- Bubbles Container -->
+                  <div id="bubbleContainer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+                </div>
+                <!-- Precipitate Layer -->
+                <div id="pptLayer" class="absolute bottom-0 inset-x-0 h-0 rounded-b-full transition-all duration-700 ease-out"></div>
+              </div>
+            </div>
+
+            <!-- Wooden Stand Base -->
+            <div class="w-56 h-3 rounded-full bg-slate-950/80 blur-sm mt-1"></div>
+          </div>
+
+          <!-- Latest Observation Callout -->
+          <div class="mt-4 bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Latest Observation</div>
+            <p id="latestObsText" class="text-sm font-medium text-slate-200">
+              Take a mystery sample and click any reagent button on the right to perform a test.
+            </p>
+            <p id="latestInfText" class="text-xs text-cyan-400 mt-1"></p>
+          </div>
+        </section>
+
+        <!-- Identification / Guess Panel -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">Submit Your Identification</h2>
+            <button id="revealAnswerBtn" class="text-xs text-slate-400 hover:text-amber-300 underline transition">
+              Reveal Answer
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-400 mb-3">Select the ion you identified from your observations:</p>
+
+          <!-- Clickable Ion Chips -->
+          <div class="space-y-3">
+            <div id="anionChipsWrap">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Anions (5)</div>
+              <div id="anionChips" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div id="cationChipsWrap">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Cations (7)</div>
+              <div id="cationChips" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-2">
+            <button id="submitGuessBtn" disabled class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white transition shadow-lg">
+              Submit Guess
+            </button>
+          </div>
+
+          <!-- Feedback Box -->
+          <div id="feedbackBox" class="hidden mt-4 p-4 rounded-xl border text-sm animate-pop"></div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Reagent Bench + Observation Table -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Interactive Reagent Bench -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-sm font-semibold text-white">Interactive Reagent Bench</h2>
+            <div class="flex rounded-lg bg-slate-950 p-1 border border-slate-800">
+              <button id="tabAnionBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyan-600 text-white">
+                Anion Tests
+              </button>
+              <button id="tabCationBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white">
+                Cation Tests
+              </button>
+            </div>
+          </div>
+
+          <!-- Anion Reagents Grid -->
+          <div id="anionReagentsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <!-- Cation Reagents Grid -->
+          <div id="cationReagentsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- Observation Table (Lab Notebook) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Observation Table (Lab Notebook)</h2>
+              <p class="text-xs text-slate-400">Matches your Class 11 practical record format</p>
+            </div>
+            <button id="clearLogBtn" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Clear Table
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-950 text-slate-300 uppercase text-[11px] tracking-wider border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-3 w-12">Sr.</th>
+                  <th class="py-2.5 px-3">Experiment</th>
+                  <th class="py-2.5 px-3">Observation</th>
+                  <th class="py-2.5 px-3">Inference</th>
+                </tr>
+              </thead>
+              <tbody id="obsTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+                <tr id="emptyLogRow">
+                  <td colspan="4" class="py-6 text-center text-slate-500 text-xs">
+                    No tests performed yet. Click any reagent above to record observations.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Flowchart / Hints Modal -->
+  <div id="flowchartModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl animate-pop">
+      <div class="flex items-center justify-between p-4 border-b border-slate-800">
+        <div>
+          <h3 class="text-base font-bold text-white">Class 11 Salt Analysis Flowchart</h3>
+          <p class="text-xs text-slate-400">Quick reference based strictly on XI CHEMISTRY PRACTICAL.pdf</p>
+        </div>
+        <button id="closeFlowchartBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5 text-xs sm:text-sm">
+        <div>
+          <h4 class="text-cyan-400 font-bold uppercase tracking-wider text-xs mb-2">1. Anion Decision Path (Start with dry salt)</h4>
+          <div class="space-y-2 text-slate-300">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Step A – dil. H₂SO₄:</strong>
+              <ul class="list-disc list-inside mt-1 space-y-1 text-slate-300">
+                <li><strong>Brisk effervescence:</strong> CO₃²⁻ → Confirm with Limewater (milky) or MgSO₄/MgCO₃ (white ppt.).</li>
+                <li><strong>Rotten-egg smell:</strong> S²⁻ → Confirm with (CH₃COO)₂Pb (black ppt.).</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Step B – conc. H₂SO₄ + Heat</strong> (if no reaction with dil. H₂SO₄):
+              <ul class="list-disc list-inside mt-1 space-y-1 text-slate-300">
+                <li><strong>Colourless pungent gas:</strong> Cl⁻ → Confirm with dil. HNO₃ + AgNO₃ (white ppt.).</li>
+                <li><strong>Brown gas:</strong> NO₃⁻ → Add copper turnings (brown fumes intensify).</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Step C – Independent Test</strong> (if no reaction with either acid):
+              <p class="mt-1">Na₂CO₃ extract + dil. HNO₃ + conc. HNO₃ + ammonium molybdate → <strong>Yellow ppt. confirms PO₄³⁻</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-emerald-400 font-bold uppercase tracking-wider text-xs mb-2">2. Cation Decision Path (Go in strict Group order)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-300">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group Zero (NH₄⁺):</strong> NaOH → ammoniacal smell; glass rod dipped in dil. HCl → dense white fumes.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group I (Pb²⁺):</strong> O.S. + dil. HCl → white ppt.; hot water + KI → yellow ppt.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group II (Cu²⁺):</strong> O.S. + dil. HCl + H₂S → black ppt.; excess NH₄OH → deep blue solution.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group III (Fe³⁺):</strong> O.S. + NH₄Cl + NH₄OH → reddish-brown ppt.; HCl + K₄[Fe(CN)₆] → Prussian blue ppt.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group IV (Zn²⁺):</strong> O.S. + NH₄Cl + NH₄OH + H₂S → bluish-white ppt.; K₄[Fe(CN)₆] → bluish-white ppt.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <strong class="text-white">Group V (Ba²⁺):</strong> O.S. + NH₄Cl + NH₄OH + (NH₄)₂CO₃ → white ppt.; dil. acetic acid + K₂CrO₄ → yellow ppt.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 sm:col-span-2">
+              <strong class="text-white">Group VI (Mg²⁺):</strong> O.S. + NH₄Cl + NH₄OH + excess ammonium phosphate → white ppt.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA: Exact Ions & Lab Reactions from XI CHEMISTRY PRACTICAL.pdf
+    // =========================================================================
+    const IONS = [
+      // Anions (5)
+      {
+        id: 'CO3',
+        symbol: 'CO₃²⁻',
+        name: 'Carbonate',
+        type: 'anion',
+        group: 'Dil. H₂SO₄ Group',
+        summary: 'Gives brisk effervescence with dil. H₂SO₄, turns limewater milky, and gives a white ppt. with MgSO₄/MgCO₃ solution.'
+      },
+      {
+        id: 'S2',
+        symbol: 'S²⁻',
+        name: 'Sulphide',
+        type: 'anion',
+        group: 'Dil. H₂SO₄ Group',
+        summary: 'Evolves gas with a rotten-egg smell with dil. H₂SO₄ and forms a black ppt. with (CH₃COO)₂Pb solution.'
+      },
+      {
+        id: 'Cl',
+        symbol: 'Cl⁻',
+        name: 'Chloride',
+        type: 'anion',
+        group: 'Conc. H₂SO₄ Group',
+        summary: 'No reaction with dil. H₂SO₄; conc. H₂SO₄ gives a colourless pungent gas; dil. HNO₃ + AgNO₃ gives a white ppt. soluble in NH₄OH.'
+      },
+      {
+        id: 'NO3',
+        symbol: 'NO₃⁻',
+        name: 'Nitrate',
+        type: 'anion',
+        group: 'Conc. H₂SO₄ Group',
+        summary: 'No reaction with dil. H₂SO₄; heated conc. H₂SO₄ gives brown gas that intensifies on adding copper turnings.'
+      },
+      {
+        id: 'PO4',
+        symbol: 'PO₄³⁻',
+        name: 'Phosphate',
+        type: 'anion',
+        group: 'Independent Test Group',
+        summary: 'No reaction with dil. or conc. H₂SO₄; Na₂CO₃ extract with dil./conc. HNO₃ and ammonium molybdate gives a yellow ppt.'
+      },
+      // Cations (7)
+      {
+        id: 'NH4',
+        symbol: 'NH₄⁺',
+        name: 'Ammonium',
+        type: 'cation',
+        group: 'Group Zero',
+        summary: 'Gives an ammoniacal smell with NaOH solution and dense white fumes with a glass rod dipped in dil. HCl.'
+      },
+      {
+        id: 'Pb2',
+        symbol: 'Pb²⁺',
+        name: 'Lead(II)',
+        type: 'cation',
+        group: 'Group I',
+        summary: 'Gives a white ppt. with dil. HCl; dissolved in hot water and treated with KI, it gives a yellow ppt.'
+      },
+      {
+        id: 'Cu2',
+        symbol: 'Cu²⁺',
+        name: 'Copper(II)',
+        type: 'cation',
+        group: 'Group II',
+        summary: 'Gives a black ppt. with H₂S gas in acidic medium (dil. HCl) and forms a deep blue solution with excess NH₄OH.'
+      },
+      {
+        id: 'Fe3',
+        symbol: 'Fe³⁺',
+        name: 'Iron(III)',
+        type: 'cation',
+        group: 'Group III',
+        summary: 'Gives a reddish-brown ppt. with NH₄Cl + NH₄OH; dissolved in dil. HCl + potassium ferrocyanide gives a Prussian blue ppt.'
+      },
+      {
+        id: 'Zn2',
+        symbol: 'Zn²⁺',
+        name: 'Zinc(II)',
+        type: 'cation',
+        group: 'Group IV',
+        summary: 'Gives a bluish-white ppt. with H₂S gas in presence of NH₄Cl + NH₄OH, confirmed by a bluish-white ppt. with potassium ferrocyanide.'
+      },
+      {
+        id: 'Ba2',
+        symbol: 'Ba²⁺',
+        name: 'Barium(II)',
+        type: 'cation',
+        group: 'Group V',
+        summary: 'Gives a white ppt. with NH₄Cl + NH₄OH + (NH₄)₂CO₃; dissolved in dil. acetic acid + K₂CrO₄ gives a yellow ppt.'
+      },
+      {
+        id: 'Mg2',
+        symbol: 'Mg²⁺',
+        name: 'Magnesium(II)',
+        type: 'cation',
+        group: 'Group VI',
+        summary: 'Absent in Groups Zero–V; gives a white ppt. with NH₄Cl + NH₄OH + excess ammonium phosphate solution.'
+      }
+    ];
+
+    const REAGENTS = [
+      // ANION TESTS
+      {
+        id: 'a_dil_h2so4',
+        category: 'anion',
+        title: 'dil. H₂SO₄',
+        subtitle: 'Preliminary dry salt test',
+        experimentText: 'To the given salt, added dil. H₂SO₄.',
+        react(ionId) {
+          if (ionId === 'CO3') {
+            return {
+              obs: 'Brisk effervescence observed (colourless gas evolved).',
+              inf: 'CO₃²⁻ might be present.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.35)', bubbles: true, fumeColor: 'rgba(241, 245, 249, 0.55)', smell: '' }
+            };
+          }
+          if (ionId === 'S2') {
+            return {
+              obs: 'Gas evolved with smell of rotten eggs.',
+              inf: 'S²⁻ might be present.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.32)', bubbles: true, fumeColor: 'rgba(250, 204, 21, 0.35)', smell: 'Smell: Rotten eggs' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'CO₃²⁻, S²⁻ (and SO₃²⁻, NO₂⁻, CH₃COO⁻) absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_limewater',
+        category: 'anion',
+        title: 'Limewater Test',
+        subtitle: 'Pass evolved gas through limewater',
+        experimentText: 'Passed the evolved gas through limewater.',
+        react(ionId) {
+          if (ionId === 'CO3') {
+            return {
+              obs: 'Limewater turned milky.',
+              inf: 'CO₃²⁻ confirmed.',
+              visual: { liquid: 'rgba(241, 245, 249, 0.88)', pptColor: 'rgba(255, 255, 255, 0.85)', pptHeight: '14px' }
+            };
+          }
+          return {
+            obs: 'No milky appearance in limewater.',
+            inf: 'CO₃²⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_mgso4',
+        category: 'anion',
+        title: 'MgSO₄ / MgCO₃ Solution',
+        subtitle: 'Confirmatory test on aqueous salt',
+        experimentText: 'To the aqueous salt solution, added MgSO₄ / MgCO₃ solution.',
+        react(ionId) {
+          if (ionId === 'CO3') {
+            return {
+              obs: 'White ppt. is formed.',
+              inf: 'CO₃²⁻ confirmed.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.4)', pptColor: '#f8fafc', pptHeight: '28px' }
+            };
+          }
+          return {
+            obs: 'No characteristic precipitate formed.',
+            inf: 'CO₃²⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_lead_acetate',
+        category: 'anion',
+        title: '(CH₃COO)₂Pb Solution',
+        subtitle: 'Confirmatory test for S²⁻',
+        experimentText: 'To the aqueous salt solution, added (CH₃COO)₂Pb solution.',
+        react(ionId) {
+          if (ionId === 'S2') {
+            return {
+              obs: 'Black ppt. is formed.',
+              inf: 'S²⁻ confirmed.',
+              visual: { liquid: 'rgba(51, 65, 85, 0.55)', pptColor: '#0f172a', pptHeight: '34px' }
+            };
+          }
+          return {
+            obs: 'No black precipitate formed.',
+            inf: 'S²⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_conc_h2so4',
+        category: 'anion',
+        title: 'conc. H₂SO₄ + Heat',
+        subtitle: 'If dil. H₂SO₄ gave no reaction',
+        experimentText: 'To the given salt, added conc. H₂SO₄ and heated.',
+        react(ionId) {
+          if (ionId === 'Cl') {
+            return {
+              obs: 'Colourless pungent gas evolved.',
+              inf: 'Cl⁻ might be present.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.3)', fumeColor: 'rgba(241, 245, 249, 0.72)', smell: 'Smell: Pungent' }
+            };
+          }
+          if (ionId === 'NO3') {
+            return {
+              obs: 'Brown gas evolved.',
+              inf: 'NO₃⁻ might be present.',
+              visual: { liquid: 'rgba(180, 83, 9, 0.3)', fumeColor: 'rgba(180, 83, 9, 0.78)' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Cl⁻, NO₃⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_agno3',
+        category: 'anion',
+        title: 'dil. HNO₃ + AgNO₃',
+        subtitle: 'Confirmatory test for Cl⁻',
+        experimentText: 'To the salt solution, added dil. HNO₃ + AgNO₃ solution.',
+        react(ionId) {
+          if (ionId === 'Cl') {
+            return {
+              obs: 'White ppt. formed (soluble in NH₄OH).',
+              inf: 'Cl⁻ confirmed.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.42)', pptColor: '#ffffff', pptHeight: '30px' }
+            };
+          }
+          return {
+            obs: 'No white precipitate formed.',
+            inf: 'Cl⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_copper_turnings',
+        category: 'anion',
+        title: 'Copper Turnings',
+        subtitle: 'Add to heated conc. H₂SO₄ test',
+        experimentText: 'Added copper turnings and heated with conc. H₂SO₄.',
+        react(ionId) {
+          if (ionId === 'NO3') {
+            return {
+              obs: 'Brown fumes intensify.',
+              inf: 'NO₃⁻ confirmed.',
+              visual: { liquid: 'rgba(14, 165, 233, 0.35)', fumeColor: 'rgba(154, 52, 18, 0.92)' }
+            };
+          }
+          return {
+            obs: 'No brown fumes observed.',
+            inf: 'NO₃⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'a_molybdate',
+        category: 'anion',
+        title: 'Na₂CO₃ Ext. + HNO₃ + Amm. Molybdate',
+        subtitle: 'Independent test for PO₄³⁻',
+        experimentText: 'Na₂CO₃ extract added to dil. HNO₃, conc. HNO₃ and ammonium molybdate.',
+        react(ionId) {
+          if (ionId === 'PO4') {
+            return {
+              obs: 'Yellow ppt. is formed.',
+              inf: 'PO₄³⁻ confirmed.',
+              visual: { liquid: 'rgba(250, 204, 21, 0.38)', pptColor: '#eab308', pptHeight: '32px' }
+            };
+          }
+          return {
+            obs: 'No yellow precipitate formed.',
+            inf: 'PO₄³⁻ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+
+      // CATION TESTS
+      {
+        id: 'c_naoh',
+        category: 'cation',
+        title: 'Group Zero: NaOH Solution',
+        subtitle: 'Test for NH₄⁺ on salt',
+        experimentText: 'To the given salt, added NaOH solution.',
+        react(ionId) {
+          if (ionId === 'NH4') {
+            return {
+              obs: 'Ammoniacal smell evolved.',
+              inf: 'NH₄⁺ might be present.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.28)', fumeColor: 'rgba(241, 245, 249, 0.45)', smell: 'Smell: Ammoniacal' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group Zero (NH₄⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_hcl_rod',
+        category: 'cation',
+        title: 'Glass Rod dipped in dil. HCl',
+        subtitle: 'Confirm Group Zero (NH₄⁺)',
+        experimentText: 'A glass rod dipped in dil. HCl is brought near the mouth of test tube.',
+        react(ionId) {
+          if (ionId === 'NH4') {
+            return {
+              obs: 'Dense white fumes evolved.',
+              inf: 'NH₄⁺ confirmed.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.3)', fumeColor: 'rgba(255, 255, 255, 0.92)', glassRod: true }
+            };
+          }
+          return {
+            obs: 'No dense white fumes formed.',
+            inf: 'NH₄⁺ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)', glassRod: true }
+          };
+        }
+      },
+      {
+        id: 'c_dil_hcl',
+        category: 'cation',
+        title: 'Group I: O.S. + dil. HCl',
+        subtitle: 'Precipitate Pb²⁺',
+        experimentText: 'Prepared O.S. in distilled water and added dil. HCl.',
+        react(ionId) {
+          if (ionId === 'Pb2') {
+            return {
+              obs: 'A white ppt. is formed.',
+              inf: 'Group I (Pb²⁺) is present.',
+              visual: { liquid: 'rgba(226, 232, 240, 0.4)', pptColor: '#f8fafc', pptHeight: '30px' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group I (Pb²⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_ki',
+        category: 'cation',
+        title: 'Hot Water + KI Solution',
+        subtitle: 'Confirm Pb²⁺ (Group I)',
+        experimentText: 'Filtered ppt., dissolved in hot water and added KI solution.',
+        react(ionId) {
+          if (ionId === 'Pb2') {
+            return {
+              obs: 'A yellow ppt. is formed.',
+              inf: 'Pb²⁺ ion confirmed.',
+              visual: { liquid: 'rgba(253, 224, 71, 0.35)', pptColor: '#facc15', pptHeight: '34px' }
+            };
+          }
+          return {
+            obs: 'No yellow precipitate formed.',
+            inf: 'Pb²⁺ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_h2s_acidic',
+        category: 'cation',
+        title: 'Group II: H₂S Gas (Acidic)',
+        subtitle: 'O.S. + dil. HCl + H₂S gas',
+        experimentText: 'To the O.S. containing dil. HCl, passed H₂S gas.',
+        react(ionId) {
+          if (ionId === 'Cu2') {
+            return {
+              obs: 'Black ppt. is formed.',
+              inf: 'Group II (Cu²⁺ / Pb²⁺) is present.',
+              visual: { liquid: 'rgba(30, 41, 59, 0.5)', pptColor: '#020617', pptHeight: '34px', bubbles: true }
+            };
+          }
+          if (ionId === 'Pb2') {
+            return {
+              obs: 'Black ppt. is formed (note: Pb²⁺ already precipitates in Group I).',
+              inf: 'Lead or copper may be present.',
+              visual: { liquid: 'rgba(30, 41, 59, 0.5)', pptColor: '#020617', pptHeight: '30px', bubbles: true }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group II (Cu²⁺, Pb²⁺, As³⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)', bubbles: true }
+          };
+        }
+      },
+      {
+        id: 'c_excess_nh4oh',
+        category: 'cation',
+        title: 'Excess NH₄OH Solution',
+        subtitle: 'Confirm Cu²⁺ (Group II)',
+        experimentText: 'Added excess NH₄OH solution to the O.S.',
+        react(ionId) {
+          if (ionId === 'Cu2') {
+            return {
+              obs: 'Deep blue solution is formed.',
+              inf: 'Cu²⁺ confirmed.',
+              visual: { liquid: 'rgba(29, 78, 216, 0.88)' }
+            };
+          }
+          return {
+            obs: 'No deep blue solution formed.',
+            inf: 'Cu²⁺ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_group3',
+        category: 'cation',
+        title: 'Group III: NH₄Cl + NH₄OH',
+        subtitle: 'To fresh O.S.',
+        experimentText: 'Added NH₄Cl and NH₄OH to fresh O.S.',
+        react(ionId) {
+          if (ionId === 'Fe3') {
+            return {
+              obs: 'Reddish-brown ppt. is formed.',
+              inf: 'Group III (Fe³⁺) might be present.',
+              visual: { liquid: 'rgba(154, 52, 18, 0.35)', pptColor: '#9a3412', pptHeight: '34px' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group III (Fe³⁺, Al³⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_ferrocyanide',
+        category: 'cation',
+        title: 'Potassium Ferrocyanide',
+        subtitle: 'Confirm Fe³⁺ or Zn²⁺',
+        experimentText: 'Dissolved ppt. in dil. HCl and added potassium ferrocyanide solution.',
+        react(ionId) {
+          if (ionId === 'Fe3') {
+            return {
+              obs: 'A Prussian blue ppt. is formed.',
+              inf: 'Fe³⁺ is confirmed.',
+              visual: { liquid: 'rgba(30, 58, 138, 0.65)', pptColor: '#1e3a8a', pptHeight: '34px' }
+            };
+          }
+          if (ionId === 'Zn2') {
+            return {
+              obs: 'Bluish-white ppt. is formed.',
+              inf: 'Zn²⁺ confirmed.',
+              visual: { liquid: 'rgba(186, 230, 253, 0.45)', pptColor: '#e0f2fe', pptHeight: '32px' }
+            };
+          }
+          return {
+            obs: 'No characteristic precipitate formed.',
+            inf: 'Fe³⁺ and Zn²⁺ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_group4',
+        category: 'cation',
+        title: 'Group IV: H₂S Gas (Basic)',
+        subtitle: 'O.S. + NH₄Cl + NH₄OH + H₂S',
+        experimentText: 'To O.S. with NH₄Cl and NH₄OH, passed H₂S gas.',
+        react(ionId) {
+          if (ionId === 'Zn2') {
+            return {
+              obs: 'Bluish-white ppt. is formed.',
+              inf: 'Group IV (Zn²⁺) might be present.',
+              visual: { liquid: 'rgba(224, 242, 254, 0.4)', pptColor: '#bae6fd', pptHeight: '30px', bubbles: true }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group IV (Ni²⁺, Co²⁺, Mn²⁺, Zn²⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)', bubbles: true }
+          };
+        }
+      },
+      {
+        id: 'c_group5',
+        category: 'cation',
+        title: 'Group V: (NH₄)₂CO₃',
+        subtitle: 'O.S. + NH₄Cl + NH₄OH + (NH₄)₂CO₃',
+        experimentText: 'To O.S., added NH₄Cl + NH₄OH + (NH₄)₂CO₃ solution.',
+        react(ionId) {
+          if (ionId === 'Ba2') {
+            return {
+              obs: 'White ppt. is formed.',
+              inf: 'Group V (Ba²⁺, Sr²⁺, or Ca²⁺) might be present.',
+              visual: { liquid: 'rgba(241, 245, 249, 0.4)', pptColor: '#f8fafc', pptHeight: '30px' }
+            };
+          }
+          return {
+            obs: 'No characteristic observation.',
+            inf: 'Group V (Ba²⁺, Sr²⁺, Ca²⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_k2cro4',
+        category: 'cation',
+        title: 'dil. Acetic Acid + K₂CrO₄',
+        subtitle: 'Confirm Ba²⁺ (Group V)',
+        experimentText: 'Dissolved white ppt. in dil. acetic acid and added K₂CrO₄ solution.',
+        react(ionId) {
+          if (ionId === 'Ba2') {
+            return {
+              obs: 'A yellow ppt. is formed.',
+              inf: 'Ba²⁺ confirmed.',
+              visual: { liquid: 'rgba(250, 204, 21, 0.4)', pptColor: '#facc15', pptHeight: '32px' }
+            };
+          }
+          return {
+            obs: 'No yellow precipitate formed.',
+            inf: 'Ba²⁺ absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      },
+      {
+        id: 'c_group6',
+        category: 'cation',
+        title: 'Group VI: Ammonium Phosphate',
+        subtitle: 'O.S. + NH₄Cl + NH₄OH + excess reagent',
+        experimentText: 'To O.S., added NH₄Cl, NH₄OH and excess ammonium phosphate solution.',
+        react(ionId) {
+          if (ionId === 'Mg2') {
+            return {
+              obs: 'A white ppt. is formed.',
+              inf: 'Group VI (Mg²⁺) is confirmed.',
+              visual: { liquid: 'rgba(241, 245, 249, 0.45)', pptColor: '#ffffff', pptHeight: '32px' }
+            };
+          }
+          return {
+            obs: 'No white precipitate formed.',
+            inf: 'Group VI (Mg²⁺) is absent.',
+            visual: { liquid: 'rgba(203, 213, 225, 0.22)' }
+          };
+        }
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    let currentMode = 'mixed'; // 'mixed' | 'anion' | 'cation'
+    let mysteryIon = null;
+    let selectedGuessId = null;
+    let roundFinished = false;
+    let score = 0;
+    let totalRounds = 0;
+    let streak = 0;
+    let logCount = 0;
+
+    // DOM References
+    const scoreVal = document.getElementById('scoreVal');
+    const totalRoundsVal = document.getElementById('totalRoundsVal');
+    const streakVal = document.getElementById('streakVal');
+    const mysteryLabel = document.getElementById('mysteryLabel');
+    const activeTestBadge = document.getElementById('activeTestBadge');
+    const liquidLayer = document.getElementById('liquidLayer');
+    const pptLayer = document.getElementById('pptLayer');
+    const bubbleContainer = document.getElementById('bubbleContainer');
+    const fumeContainer = document.getElementById('fumeContainer');
+    const smellBadge = document.getElementById('smellBadge');
+    const glassRod = document.getElementById('glassRod');
+    const latestObsText = document.getElementById('latestObsText');
+    const latestInfText = document.getElementById('latestInfText');
+    const obsTableBody = document.getElementById('obsTableBody');
+    const emptyLogRow = document.getElementById('emptyLogRow');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const submitGuessBtn = document.getElementById('submitGuessBtn');
+
+    // =========================================================================
+    // INITIALIZE UI
+    // =========================================================================
+    function renderReagentButtons() {
+      const anionGrid = document.getElementById('anionReagentsGrid');
+      const cationGrid = document.getElementById('cationReagentsGrid');
+      anionGrid.innerHTML = '';
+      cationGrid.innerHTML = '';
+
+      REAGENTS.forEach(r => {
+        const btn = document.createElement('button');
+        btn.className = 'text-left p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/60 transition group flex flex-col gap-0.5';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-semibold text-white group-hover:text-cyan-300 transition">${r.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Test</span>
+          </div>
+          <span class="text-[11px] text-slate-400">${r.subtitle}</span>
+        `;
+        btn.addEventListener('click', () => runReagentTest(r));
+        if (r.category === 'anion') {
+          anionGrid.appendChild(btn);
+        } else {
+          cationGrid.appendChild(btn);
+        }
+      });
+    }
+
+    function renderIonChips() {
+      const anionWrap = document.getElementById('anionChips');
+      const cationWrap = document.getElementById('cationChips');
+      anionWrap.innerHTML = '';
+      cationWrap.innerHTML = '';
+
+      IONS.forEach(ion => {
+        const btn = document.createElement('button');
+        btn.dataset.ionId = ion.id;
+        btn.className = 'ion-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 transition';
+        btn.textContent = `${ion.symbol} (${ion.name})`;
+        btn.addEventListener('click', () => selectGuess(ion.id));
+        if (ion.type === 'anion') anionWrap.appendChild(btn);
+        else cationWrap.appendChild(btn);
+      });
+
+      updateChipVisibility();
+    }
+
+    function updateChipVisibility() {
+      document.getElementById('anionChipsWrap').classList.toggle('hidden', currentMode === 'cation');
+      document.getElementById('cationChipsWrap').classList.toggle('hidden', currentMode === 'anion');
+    }
+
+    function selectGuess(ionId) {
+      if (roundFinished) return;
+      selectedGuessId = ionId;
+      document.querySelectorAll('.ion-chip').forEach(chip => {
+        const active = chip.dataset.ionId === ionId;
+        chip.className = active
+          ? 'ion-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-sm'
+          : 'ion-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 transition';
+      });
+      submitGuessBtn.disabled = false;
+    }
+
+    // =========================================================================
+    // TEST TUBE ANIMATION HELPERS
+    // =========================================================================
+    function resetTestTubeVisual() {
+      liquidLayer.style.backgroundColor = 'rgba(203, 213, 225, 0.22)';
+      pptLayer.style.height = '0px';
+      pptLayer.style.backgroundColor = 'transparent';
+      bubbleContainer.innerHTML = '';
+      fumeContainer.innerHTML = '';
+      smellBadge.classList.add('hidden');
+      glassRod.classList.add('hidden');
+      activeTestBadge.textContent = 'Clean & Ready';
+    }
+
+    function applyVisual(visual, title) {
+      resetTestTubeVisual();
+      activeTestBadge.textContent = title;
+      if (visual.liquid) liquidLayer.style.backgroundColor = visual.liquid;
+      if (visual.pptColor && visual.pptHeight) {
+        pptLayer.style.backgroundColor = visual.pptColor;
+        pptLayer.style.height = visual.pptHeight;
+      }
+      if (visual.bubbles) {
+        for (let i = 0; i < 12; i++) {
+          const b = document.createElement('div');
+          const size = 4 + Math.random() * 6;
+          b.className = 'bubble';
+          b.style.width = `${size}px`;
+          b.style.height = `${size}px`;
+          b.style.left = `${10 + Math.random() * 80}%`;
+          b.style.animationDelay = `${Math.random() * 1.2}s`;
+          bubbleContainer.appendChild(b);
+        }
+      }
+      if (visual.fumeColor) {
+        for (let i = 0; i < 5; i++) {
+          const f = document.createElement('div');
+          f.className = 'fume';
+          f.style.width = `${28 + Math.random() * 18}px`;
+          f.style.height = `${28 + Math.random() * 18}px`;
+          f.style.background = visual.fumeColor;
+          f.style.left = `${20 + Math.random() * 35}%`;
+          f.style.bottom = '0px';
+          f.style.animationDelay = `${i * 0.4}s`;
+          fumeContainer.appendChild(f);
+        }
+      }
+      if (visual.smell) {
+        smellBadge.textContent = visual.smell;
+        smellBadge.classList.remove('hidden');
+      }
+      if (visual.glassRod) {
+        glassRod.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // RUN TEST & LOG TO OBSERVATION TABLE
+    // =========================================================================
+    function runReagentTest(reagent) {
+      if (!mysteryIon) return;
+      const result = reagent.react(mysteryIon.id);
+
+      applyVisual(result.visual, reagent.title);
+      latestObsText.textContent = result.obs;
+      latestInfText.textContent = `Inference: ${result.inf}`;
+
+      if (emptyLogRow) emptyLogRow.style.display = 'none';
+      logCount++;
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-slate-800/40 transition animate-pop';
+      tr.innerHTML = `
+        <td class="py-2.5 px-3 font-semibold text-slate-400">${logCount}.</td>
+        <td class="py-2.5 px-3 text-slate-200">${reagent.experimentText}</td>
+        <td class="py-2.5 px-3 text-white font-medium">${result.obs}</td>
+        <td class="py-2.5 px-3 text-cyan-300 font-medium">${result.inf}</td>
+      `;
+      obsTableBody.appendChild(tr);
+    }
+
+    function clearLog() {
+      obsTableBody.innerHTML = '';
+      if (emptyLogRow) {
+        emptyLogRow.style.display = '';
+        obsTableBody.appendChild(emptyLogRow);
+      }
+      logCount = 0;
+    }
+
+    // =========================================================================
+    // GAME ROUND LOGIC
+    // =========================================================================
+    function startNewSample() {
+      const pool = currentMode === 'mixed'
+        ? IONS
+        : IONS.filter(i => i.type === currentMode);
+
+      mysteryIon = pool[Math.floor(Math.random() * pool.length)];
+      selectedGuessId = null;
+      roundFinished = false;
+
+      mysteryLabel.textContent = currentMode === 'anion'
+        ? 'Unknown Anion (?)'
+        : currentMode === 'cation'
+          ? 'Unknown Cation (?)'
+          : 'Unknown Ion (?)';
+
+      submitGuessBtn.disabled = true;
+      feedbackBox.classList.add('hidden');
+      document.querySelectorAll('.ion-chip').forEach(chip => {
+        chip.className = 'ion-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 transition';
+      });
+
+      resetTestTubeVisual();
+      clearLog();
+      latestObsText.textContent = 'New mystery sample loaded! Click reagents on the right to identify it.';
+      latestInfText.textContent = '';
+
+      // Auto-switch reagent tab to match mode when practicing specifically
+      if (currentMode === 'anion') switchReagentTab('anion');
+      if (currentMode === 'cation') switchReagentTab('cation');
+    }
+
+    function submitGuess() {
+      if (!selectedGuessId || roundFinished) return;
+      roundFinished = true;
+      totalRounds++;
+      const guessedIon = IONS.find(i => i.id === selectedGuessId);
+      const isCorrect = selectedGuessId === mysteryIon.id;
+
+      if (isCorrect) {
+        score++;
+        streak++;
+        feedbackBox.className = 'mt-4 p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-sm animate-pop';
+        feedbackBox.innerHTML = `
+          <div class="font-bold text-emerald-300 text-base mb-1">Correct! It is ${mysteryIon.symbol} (${mysteryIon.name})</div>
+          <p class="text-xs text-emerald-100/90 leading-relaxed"><strong>Group:</strong> ${mysteryIon.group}<br/><strong>How it's confirmed:</strong> ${mysteryIon.summary}</p>
+        `;
+      } else {
+        streak = 0;
+        feedbackBox.className = 'mt-4 p-4 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-sm animate-pop';
+        feedbackBox.innerHTML = `
+          <div class="font-bold text-rose-300 text-base mb-1">Not quite! You picked ${guessedIon.symbol}. The answer is ${mysteryIon.symbol} (${mysteryIon.name}).</div>
+          <p class="text-xs text-rose-100/90 leading-relaxed"><strong>Group:</strong> ${mysteryIon.group}<br/><strong>How to confirm it:</strong> ${mysteryIon.summary}</p>
+        `;
+      }
+
+      mysteryLabel.textContent = `${mysteryIon.symbol} (${mysteryIon.name})`;
+      scoreVal.textContent = score;
+      totalRoundsVal.textContent = totalRounds;
+      streakVal.textContent = streak;
+      submitGuessBtn.disabled = true;
+    }
+
+    function revealAnswer() {
+      if (!mysteryIon || roundFinished) return;
+      roundFinished = true;
+      streak = 0;
+      streakVal.textContent = streak;
+      mysteryLabel.textContent = `${mysteryIon.symbol} (${mysteryIon.name})`;
+      feedbackBox.className = 'mt-4 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm animate-pop';
+      feedbackBox.innerHTML = `
+        <div class="font-bold text-amber-300 text-base mb-1">Answer Revealed: ${mysteryIon.symbol} (${mysteryIon.name})</div>
+        <p class="text-xs text-amber-100/90 leading-relaxed"><strong>Group:</strong> ${mysteryIon.group}<br/><strong>Confirmatory path:</strong> ${mysteryIon.summary}</p>
+      `;
+      submitGuessBtn.disabled = true;
+    }
+
+    function switchReagentTab(tab) {
+      const isAnion = tab === 'anion';
+      document.getElementById('anionReagentsGrid').classList.toggle('hidden', !isAnion);
+      document.getElementById('cationReagentsGrid').classList.toggle('hidden', isAnion);
+
+      document.getElementById('tabAnionBtn').className = isAnion
+        ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyan-600 text-white'
+        : 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white';
+      document.getElementById('tabCationBtn').className = !isAnion
+        ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyan-600 text-white'
+        : 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white';
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = b.dataset.mode === currentMode;
+          b.className = active
+            ? 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-cyan-500/15 border-cyan-500 text-cyan-300'
+            : 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
+        });
+        updateChipVisibility();
+        startNewSample();
+      });
+    });
+
+    document.getElementById('tabAnionBtn').addEventListener('click', () => switchReagentTab('anion'));
+    document.getElementById('tabCationBtn').addEventListener('click', () => switchReagentTab('cation'));
+    document.getElementById('resetTubeBtn').addEventListener('click', resetTestTubeVisual);
+    document.getElementById('newSampleBtn').addEventListener('click', startNewSample);
+    document.getElementById('clearLogBtn').addEventListener('click', clearLog);
+    document.getElementById('submitGuessBtn').addEventListener('click', submitGuess);
+    document.getElementById('revealAnswerBtn').addEventListener('click', revealAnswer);
+
+    // Flowchart modal controls
+    const modal = document.getElementById('flowchartModal');
+    document.getElementById('toggleFlowchartBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('closeFlowchartBtn').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    // Boot
+    renderReagentButtons();
+    renderIonChips();
+    startNewSample();
+  </script>
+</body>
+</html>
